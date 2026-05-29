@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>線性變換實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0e14;
+    --panel:#0f1620;
+    --line:#1c2733;
+    --grid-old:#243240;
+    --cyan:#34e0d4;
+    --cyan-dim:#1a6b66;
+    --amber:#f0a830;
+    --magenta:#ff5d8f;
+    --text:#d8e2ec;
+    --text-dim:#6b7d8f;
+    --i-vec:#34e0d4;
+    --j-vec:#ff5d8f;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;}
+  body{
+    min-height:100vh;
+    background-image:radial-gradient(circle at 20% 10%, #11202c 0%, transparent 50%),
+                     radial-gradient(circle at 90% 90%, #1a1224 0%, transparent 45%);
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px;}
+  header{margin-bottom:28px;border-bottom:1px solid var(--line);padding-bottom:20px;}
+  h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:46px;line-height:1;letter-spacing:.5px;}
+  h1 .em{font-style:italic;color:var(--cyan);}
+  .sub{color:var(--text-dim);font-size:13px;margin-top:10px;letter-spacing:.3px;}
+  .layout{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start;}
+  @media(max-width:880px){.layout{grid-template-columns:1fr;}}
+
+  .canvas-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;position:relative;overflow:hidden;
+    box-shadow:0 20px 60px -30px rgba(52,224,212,.25);
+  }
+  canvas{display:block;width:100%;border-radius:8px;cursor:crosshair;background:#070b10;}
+  .badge{
+    position:absolute;top:24px;left:24px;font-size:11px;letter-spacing:1.5px;
+    color:var(--text-dim);text-transform:uppercase;pointer-events:none;
+  }
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;
+  }
+  .panel + .panel{margin-top:18px;}
+  .label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:14px;}
+
+  /* matrix display */
+  .matrix-box{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;}
+  .bracket{font-size:84px;color:var(--cyan-dim);font-family:'Instrument Serif',serif;line-height:.8;}
+  .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:4px;}
+  .cell input{
+    width:62px;background:#070b10;border:1px solid var(--line);color:var(--text);
+    font-family:'JetBrains Mono',monospace;font-size:18px;text-align:center;border-radius:6px;
+    padding:6px 2px;outline:none;
+  }
+  .cell input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(52,224,212,.15);}
+  .cell.i input{color:var(--cyan);}
+  .cell.j input{color:var(--magenta);}
+  .cell .tag{font-size:9px;color:var(--text-dim);letter-spacing:.5px;}
+
+  .sliders{margin-top:18px;display:flex;flex-direction:column;gap:13px;}
+  .srow{display:grid;grid-template-columns:24px 1fr 46px;align-items:center;gap:10px;font-size:13px;}
+  .srow .nm{color:var(--text-dim);}
+  input[type=range]{-webkit-appearance:none;height:3px;background:var(--line);border-radius:3px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--cyan);cursor:pointer;box-shadow:0 0 8px rgba(52,224,212,.6);}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border:none;border-radius:50%;background:var(--cyan);cursor:pointer;}
+  .srow .val{text-align:right;color:var(--text);}
+
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+  .presets button{
+    background:#070b10;border:1px solid var(--line);color:var(--text);
+    font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 11px;border-radius:7px;
+    cursor:pointer;transition:.15s;
+  }
+  .presets button:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-1px);}
+
+  .info{display:flex;flex-direction:column;gap:11px;font-size:13px;}
+  .info .row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px dashed var(--line);padding-bottom:9px;}
+  .info .row:last-child{border-bottom:none;}
+  .info .k{color:var(--text-dim);}
+  .info .v{font-weight:500;}
+  .vi{color:var(--cyan);} .vj{color:var(--magenta);} .vd{color:var(--amber);}
+  .note{font-size:11px;color:var(--text-dim);line-height:1.6;margin-top:10px;}
+
+  .modes{display:flex;gap:8px;margin-bottom:14px;}
+  .modes button{
+    flex:1;background:#070b10;border:1px solid var(--line);color:var(--text-dim);
+    font-family:'JetBrains Mono',monospace;font-size:12px;padding:8px;border-radius:7px;cursor:pointer;
+  }
+  .modes button.active{border-color:var(--cyan);color:var(--cyan);background:rgba(52,224,212,.08);}
+  .upload-row{display:flex;gap:8px;align-items:center;}
+  .upbtn{
+    background:#070b10;border:1px solid var(--line);color:var(--text);font-family:'JetBrains Mono',monospace;
+    font-size:12px;padding:9px 12px;border-radius:7px;cursor:pointer;flex:1;text-align:center;transition:.15s;
+  }
+  .upbtn:hover{border-color:var(--amber);color:var(--amber);}
+  input[type=file]{display:none;}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-dim);margin-top:14px;cursor:pointer;}
+  .toggle input{accent-color:var(--cyan);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>線性<span class="em">變換</span>實驗室</h1>
+    <div class="sub">調整矩陣，看一個點 (x, y) 如何被搬到新位置 (x′, y′) — 注意格線怎麼被攪動，但永遠保持是直線。</div>
+  </header>
+
+  <div class="layout">
+    <div class="canvas-card">
+      <div class="badge">x′ = a·x + b·y　／　y′ = c·x + d·y</div>
+      <canvas id="cv"></canvas>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="label">變換矩陣 A</div>
+        <div class="matrix-box">
+          <span class="bracket">[</span>
+          <div class="mgrid">
+            <div class="cell i"><input id="a" value="1" step="0.1" type="number"><span class="tag">a</span></div>
+            <div class="cell j"><input id="b" value="0" step="0.1" type="number"><span class="tag">b</span></div>
+            <div class="cell i"><input id="c" value="0" step="0.1" type="number"><span class="tag">c</span></div>
+            <div class="cell j"><input id="d" value="1" step="0.1" type="number"><span class="tag">d</span></div>
+          </div>
+          <span class="bracket">]</span>
+        </div>
+
+        <div class="sliders">
+          <div class="srow"><span class="nm" style="color:var(--cyan)">a</span><input type="range" id="sa" min="-3" max="3" step="0.05" value="1"><span class="val" id="va">1.0</span></div>
+          <div class="srow"><span class="nm" style="color:var(--magenta)">b</span><input type="range" id="sb" min="-3" max="3" step="0.05" value="0"><span class="val" id="vb">0.0</span></div>
+          <div class="srow"><span class="nm" style="color:var(--cyan)">c</span><input type="range" id="sc" min="-3" max="3" step="0.05" value="0"><span class="val" id="vc">0.0</span></div>
+          <div class="srow"><span class="nm" style="color:var(--magenta)">d</span><input type="range" id="sd" min="-3" max="3" step="0.05" value="1"><span class="val" id="vd">1.0</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label">預設變換</div>
+        <div class="presets">
+          <button data-m="1,0,0,1">單位（不變）</button>
+          <button data-m="0,-1,1,0">旋轉 90°</button>
+          <button data-m="0.707,-0.707,0.707,0.707">旋轉 45°</button>
+          <button data-m="2,0,0,2">放大 2 倍</button>
+          <button data-m="1,1,0,1">水平剪切</button>
+          <button data-m="-1,0,0,1">水平鏡射</button>
+          <button data-m="1,0,0,-1">垂直鏡射</button>
+          <button data-m="2,0,0,0.5">擠壓</button>
+          <button data-m="1,0,0,0">投影到 x 軸</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="label">這個矩陣做了什麼</div>
+        <div class="info">
+          <div class="row"><span class="k">e₁ = (1,0) 被搬到</span><span class="v vi" id="ie">(1, 0)</span></div>
+          <div class="row"><span class="k">e₂ = (0,1) 被搬到</span><span class="v vj" id="je">(0, 1)</span></div>
+          <div class="row"><span class="k">行列式 det(A)</span><span class="v vd" id="det">1.00</span></div>
+        </div>
+        <div class="note" id="detnote">面積維持不變。det 就是「面積被放大幾倍」；若為負代表圖形被翻面了。</div>
+      </div>
+
+      <div class="panel">
+        <div class="label">要變換什麼</div>
+        <div class="modes">
+          <button id="mShape" class="active">內建圖形 F</button>
+          <button id="mImage">我的圖片</button>
+        </div>
+        <div class="upload-row">
+          <button class="upbtn" id="upbtn">選擇圖片檔</button>
+        </div>
+        <input type="file" id="file" accept="image/*">
+        <div class="note" id="upnote">也可以：把圖片<b style="color:var(--amber)">直接拖進左邊的畫面</b>，或複製一張圖後在頁面上按 <b style="color:var(--amber)">Ctrl+V</b>（Mac 是 ⌘V）貼上。</div>
+        <label class="toggle"><input type="checkbox" id="showOld" checked> 顯示原本的位置（淡色當參考）</label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let dpr = Math.max(1, window.devicePixelRatio || 1);
+let W, H, cx, cy, scale;
+
+function resize(){
+  const cssW = cv.clientWidth;
+  const cssH = Math.round(cssW * 0.72);
+  cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  W = cv.width; H = cv.height;
+  cx = W/2; cy = H/2;
+  scale = Math.min(W, H) / 11;   // 每個單位幾個像素
+  draw();
+}
+
+// 目前畫面上顯示的矩陣（會平滑過渡）
+let cur = {a:1,b:0,c:0,d:1};
+// 目標矩陣
+let tgt = {a:1,b:0,c:0,d:1};
+let anim = null;
+
+let mode = 'shape';        // 'shape' | 'image'
+let showOld = true;
+let userImg = null;
+
+// 數學座標 -> 螢幕像素
+function S(x,y){ return [cx + scale*x, cy - scale*y]; }
+// 套用目前矩陣
+function T(x,y){ return [cur.a*x + cur.b*y, cur.c*x + cur.d*y]; }
+
+function line(p1,p2,color,width,alpha){
+  ctx.globalAlpha = alpha===undefined?1:alpha;
+  ctx.strokeStyle = color; ctx.lineWidth = width*dpr;
+  ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(p2[0],p2[1]); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function arrow(fromXY, toXY, color, width){
+  const a = S(fromXY[0],fromXY[1]); const b = S(toXY[0],toXY[1]);
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width*dpr;
+  ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+  const ang = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  const hl = 12*dpr;
+  ctx.beginPath();
+  ctx.moveTo(b[0],b[1]);
+  ctx.lineTo(b[0]-hl*Math.cos(ang-0.4), b[1]-hl*Math.sin(ang-0.4));
+  ctx.lineTo(b[0]-hl*Math.cos(ang+0.4), b[1]-hl*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill();
+}
+
+// 字母 F 的輪廓（數學座標，放在第一象限附近，刻意不對稱）
+const Fshape = [
+  [0,0],[0,2.4],[1.6,2.4],[1.6,1.9],[0.5,1.9],[0.5,1.45],
+  [1.3,1.45],[1.3,0.95],[0.5,0.95],[0.5,0]
+];
+
+function drawGridLines(matrixFn, color, width, alpha){
+  const R = 7;
+  for(let i=-R;i<=R;i++){
+    // 垂直線 x=i （變換後）
+    const p1 = S(...matrixFn(i,-R)), p2 = S(...matrixFn(i,R));
+    line(p1,p2,color, i===0?1.6:0.7, alpha);
+    // 水平線 y=i
+    const q1 = S(...matrixFn(-R,i)), q2 = S(...matrixFn(R,i));
+    line(q1,q2,color, i===0?1.6:0.7, alpha);
+  }
+}
+
+function drawImageTransformed(img, A){
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const mathW = 4;                         // 圖片在數學空間的寬（單位）
+  const mathH = mathW * (ih/iw);
+  // 像素(px,py) -> 螢幕(sx,sy) 的仿射係數
+  const kx = mathW/iw, ky = mathH/ih;
+  const m11 = scale*A.a*kx;
+  const m12 = -scale*A.c*kx;
+  const m21 = -scale*A.b*ky;
+  const m22 = scale*A.d*ky;
+  const ox = -mathW/2, oy = mathH/2;       // 讓圖片置中、y 向上
+  const tx = A.a*ox + A.b*oy;
+  const ty = A.c*ox + A.d*oy;
+  const dx = cx + scale*tx;
+  const dy = cy - scale*ty;
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.setTransform(m11,m12,m21,m22,dx,dy);
+  ctx.drawImage(img,0,0);
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.restore();
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+
+  // 原本的格線（淡色參考）
+  if(showOld){
+    drawGridLines((x,y)=>[x,y], '#1a242f', 0.7, 1);
+  }
+  // 變換後的格線
+  drawGridLines((x,y)=>T(x,y), '#2f4a55', 0.8, 1);
+  // 主軸（變換後的 x、y 軸）更亮
+  line(S(...T(-7,0)), S(...T(7,0)), '#3a5a66', 1.2, 0.9);
+  line(S(...T(0,-7)), S(...T(0,7)), '#3a5a66', 1.2, 0.9);
+
+  // 內容
+  if(mode==='image' && userImg){
+    if(showOld){
+      // 原圖淡淡的
+      const idM={a:1,b:0,c:0,d:1};
+      ctx.save(); ctx.globalAlpha=0.18; drawImageTransformed(userImg, idM); ctx.restore();
+    }
+    drawImageTransformed(userImg, cur);
+  } else {
+    // 圖形 F
+    if(showOld){
+      ctx.beginPath();
+      Fshape.forEach((p,k)=>{ const s=S(p[0],p[1]); k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); });
+      ctx.closePath();
+      ctx.fillStyle='rgba(108,130,150,.12)'; ctx.fill();
+      ctx.strokeStyle='rgba(108,130,150,.4)'; ctx.lineWidth=1*dpr; ctx.stroke();
+    }
+    ctx.beginPath();
+    Fshape.forEach((p,k)=>{ const t=T(p[0],p[1]); const s=S(t[0],t[1]); k?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]); });
+    ctx.closePath();
+    ctx.fillStyle='rgba(52,224,212,.16)'; ctx.fill();
+    ctx.strokeStyle='var(--cyan)'; ctx.strokeStyle='#34e0d4'; ctx.lineWidth=2*dpr; ctx.stroke();
+  }
+
+  // 基底向量
+  arrow([0,0], T(1,0), '#34e0d4', 2.4);   // i
+  arrow([0,0], T(0,1), '#ff5d8f', 2.4);   // j
+}
+
+/* ---------- 矩陣更新與動畫 ---------- */
+function setInputs(m){
+  document.getElementById('a').value = round(m.a);
+  document.getElementById('b').value = round(m.b);
+  document.getElementById('c').value = round(m.c);
+  document.getElementById('d').value = round(m.d);
+  document.getElementById('sa').value = m.a; document.getElementById('va').textContent = m.a.toFixed(1);
+  document.getElementById('sb').value = m.b; document.getElementById('vb').textContent = m.b.toFixed(1);
+  document.getElementById('sc').value = m.c; document.getElementById('vc').textContent = m.c.toFixed(1);
+  document.getElementById('sd').value = m.d; document.getElementById('vd').textContent = m.d.toFixed(1);
+}
+function round(x){ return Math.round(x*1000)/1000; }
+
+function updateInfo(){
+  document.getElementById('ie').textContent = `(${round(cur.a)}, ${round(cur.c)})`;
+  document.getElementById('je').textContent = `(${round(cur.b)}, ${round(cur.d)})`;
+  const det = cur.a*cur.d - cur.b*cur.c;
+  document.getElementById('det').textContent = det.toFixed(2);
+  const note = document.getElementById('detnote');
+  if(Math.abs(det)<0.02) note.textContent='det ≈ 0：整個平面被壓扁成一條線（或一點），面積消失，無法還原。';
+  else if(det<0) note.textContent=`det < 0：圖形被「翻面」了（像照鏡子），面積放大為原本的 ${Math.abs(det).toFixed(2)} 倍。`;
+  else note.textContent=`面積被放大為原本的 ${det.toFixed(2)} 倍。det 就是面積的放大倍率。`;
+}
+
+function animateTo(m){
+  const start = {...cur};
+  const t0 = performance.now();
+  const dur = 450;
+  if(anim) cancelAnimationFrame(anim);
+  function step(now){
+    let t = Math.min(1,(now-t0)/dur);
+    const e = t<0.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; // easeInOut
+    cur = {
+      a:start.a+(m.a-start.a)*e, b:start.b+(m.b-start.b)*e,
+      c:start.c+(m.c-start.c)*e, d:start.d+(m.d-start.d)*e
+    };
+    setInputs(cur); updateInfo(); draw();
+    if(t<1) anim=requestAnimationFrame(step); else { cur={...m}; setInputs(cur); updateInfo(); draw(); }
+  }
+  anim = requestAnimationFrame(step);
+}
+
+// 滑桿即時更新（不用動畫，跟手）
+['a','b','c','d'].forEach(key=>{
+  const s = document.getElementById('s'+key);
+  s.addEventListener('input', ()=>{
+    if(anim) cancelAnimationFrame(anim);
+    cur[key] = parseFloat(s.value);
+    document.getElementById('v'+key).textContent = cur[key].toFixed(1);
+    document.getElementById(key).value = round(cur[key]);
+    updateInfo(); draw();
+  });
+});
+// 數字框
+['a','b','c','d'].forEach(key=>{
+  const inp = document.getElementById(key);
+  inp.addEventListener('input', ()=>{
+    const v = parseFloat(inp.value); if(isNaN(v)) return;
+    if(anim) cancelAnimationFrame(anim);
+    cur[key]=v;
+    document.getElementById('s'+key).value=v;
+    document.getElementById('v'+key).textContent=v.toFixed(1);
+    updateInfo(); draw();
+  });
+});
+// 預設按鈕
+document.querySelectorAll('.presets button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const [a,b,c,d]=btn.dataset.m.split(',').map(Number);
+    animateTo({a,b,c,d});
+  });
+});
+// 模式切換
+document.getElementById('mShape').addEventListener('click',()=>{
+  mode='shape';
+  document.getElementById('mShape').classList.add('active');
+  document.getElementById('mImage').classList.remove('active');
+  draw();
+});
+document.getElementById('mImage').addEventListener('click',()=>{
+  mode='image';
+  document.getElementById('mImage').classList.add('active');
+  document.getElementById('mShape').classList.remove('active');
+  draw();
+});
+// ---- 圖片載入：支援 選檔 / 拖放 / 貼上 三種方式 ----
+function loadImageFromFile(f){
+  if(!f || !f.type || !f.type.startsWith('image/')) return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const im=new Image();
+    im.onload=()=>{
+      userImg=im; mode='image';
+      document.getElementById('mImage').classList.add('active');
+      document.getElementById('mShape').classList.remove('active');
+      document.getElementById('upnote').innerHTML='圖片已載入！現在拖動矩陣，看你的圖片被變換。';
+      draw();
+    };
+    im.onerror=()=>{ document.getElementById('upnote').textContent='這張圖讀取失敗，換一張試試。'; };
+    im.src=ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+const fileInput = document.getElementById('file');
+document.getElementById('upbtn').addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change',(e)=>{ if(e.target.files[0]) loadImageFromFile(e.target.files[0]); });
+
+// 拖放到畫面
+const card = cv;
+['dragenter','dragover'].forEach(ev=> card.addEventListener(ev,(e)=>{ e.preventDefault(); cv.style.outline='2px dashed #f0a830'; }));
+['dragleave','drop'].forEach(ev=> card.addEventListener(ev,(e)=>{ e.preventDefault(); cv.style.outline='none'; }));
+card.addEventListener('drop',(e)=>{
+  e.preventDefault();
+  const f = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) loadImageFromFile(f);
+});
+
+// 貼上
+window.addEventListener('paste',(e)=>{
+  const items = (e.clipboardData||{}).items || [];
+  for(const it of items){
+    if(it.type && it.type.startsWith('image/')){ loadImageFromFile(it.getAsFile()); break; }
+  }
+});
+// 顯示原本位置
+document.getElementById('showOld').addEventListener('change',(e)=>{ showOld=e.target.checked; draw(); });
+
+window.addEventListener('resize', resize);
+updateInfo();
+resize();
+</script>
+</body>
+</html>
